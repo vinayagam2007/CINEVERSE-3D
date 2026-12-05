@@ -95,7 +95,31 @@ production rollout should add a Mongo transaction or unique seat index.
 MongoDB Atlas is a database, **not app hosting**; still host Next.js
 (Vercel/Docker/Node).
 
-## Option D - GitHub + managed platform
+## Option D - Render (backend + frontend web service)
+
+**Not a separate backend package**; Next.js `app/api/**` ships on the same Render
+web service. `render.yaml` Blueprint is included:
+
+```text
+buildCommand: npm ci && npm run build
+startCommand: npx next start -H 0.0.0.0 -p $PORT
+healthCheckPath: /login
+```
+
+1. **Render dashboard → New → Blueprint**, pick
+   `https://github.com/vinayagam2007/CINEVERSE-3D.git`, branch `main`.
+2. Set secrets (`sync: false`, never committed): `NEXT_PUBLIC_SITE_URL`
+   (`https://<your-service>.onrender.com`), `CINEVERSE_TICKET_SECRET`,
+   `CINEVERSE_ADMIN_EMAILS`, `MONGODB_URI`, `RESEND_API_KEY`, etc.
+3. **Storage:** use **MongoDB Atlas** (`MONGODB_URI`) so a stateless/free Render
+   service has shared persistence; allow Render egress in Atlas. JSON fallback
+   needs a **paid Render persistent disk**; `/tmp` is ephemeral.
+4. `CINEVERSE_INSECURE_COOKIE` unset (Render serves HTTPS). 
+5. `PORT` is provided by Render; app binds `0.0.0.0`.
+
+Without a `RENDER_API_KEY`/account this is a template, not a live deploy.
+
+## Option E - GitHub + managed platform
 
 The repo is connected to `https://github.com/vinayagam2007/CINEVERSE-3D.git`.
 On a managed Node host (Vercel/Render/Railway/Fly/Netlify-Node/etc.):

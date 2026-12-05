@@ -1,0 +1,83 @@
+# Render Blueprint — CINEVERSE 3D (Next.js full-stack, backend APIs included)
+#
+# This project is NOT a separate backend package; Next.js `app/api/**` runs on
+# the same web service. Use **MongoDB Atlas** for shared persistence on Render;
+# without `MONGODB_URI` it falls back to single-process JSON. Free plans are
+# ephemeral; a paid Render disk is needed for JSON-only mode.
+#
+# Deploy: Render dashboard -> New -> Blueprint -> pick this repo, or connect
+# https://github.com/vinayagam2007/CINEVERSE-3D.git. Set secrets marked
+# `sync: false`. Nothing sensitive is committed.
+
+services:
+  - type: web
+    name: cineverse-3d
+    runtime: node
+    plan: free
+    repo: https://github.com/vinayagam2007/CINEVERSE-3D.git
+    branch: main
+    buildCommand: npm ci && npm run build
+    startCommand: npx next start -H 0.0.0.0 -p $PORT
+    healthCheckPath: /login
+    autoDeploy: true
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: NODE_VERSION
+        value: "22"
+      - key: NEXT_TELEMETRY_DISABLED
+        value: "1"
+
+      # Public origin for canonical links, sitemap, QR tickets + reset links.
+      - key: NEXT_PUBLIC_SITE_URL
+        sync: false   # set to https://<your-service>.onrender.com
+
+      # Long random secret; signs QR payloads. `openssl rand -hex 32`.
+      - key: CINEVERSE_TICKET_SECRET
+        sync: false
+
+      # --- MongoDB Atlas (recommended) ---------------------------------
+      # mongodb+srv://user:pass@cluster.mongodb.net/?retryWrites=true&w=majority
+      # Allow Render egress IPs in Atlas Network Access (or 0.0.0.0/0).
+      - key: MONGODB_URI
+        sync: false
+      - key: MONGODB_DB
+        value: cineverse
+      - key: MONGODB_COLLECTION
+        value: store
+      # `MONGODB_URI` takes precedence; JSON fallback only when unset.
+      - key: CINEVERSE_DB_PATH
+        value: /tmp/cineverse-db.json
+
+      # Box office + demo
+      - key: CINEVERSE_ADMIN_EMAILS
+        sync: false
+      - key: CINEVERSE_DEMO_ENABLED
+        value: "0"
+
+      # Payment + notifications (optional; demo/outbox fallbacks)
+      - key: CINEVERSE_PAYMENT_PROVIDER
+        value: demo
+      - key: CINEVERSE_OUTBOX_DIR
+        value: /tmp/cineverse-outbox
+      - key: RESEND_API_KEY
+        sync: false
+      - key: CINEVERSE_EMAIL_FROM
+        sync: false
+      - key: CINEVERSE_NOTIFICATION_WEBHOOK
+        sync: false
+
+      # Only set 1 for plain-HTTP testing; Render serves HTTPS. Keep unset.
+      # - key: CINEVERSE_INSECURE_COOKIE
+      #   value: "1"
+
+# Uncomment for a paid-plan persistent disk (JSON-only fallback). With
+# `MONGODB_URI` set, no disk is required for the app database.
+# services:
+#   - type: web
+#     name: cineverse-3d
+#     disk:
+#       name: cineverse-data
+#       mountPath: /var/data
+#       sizeGB: 1
+
