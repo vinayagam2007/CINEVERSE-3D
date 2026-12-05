@@ -1,7 +1,7 @@
 import type { Metadata, Viewport } from "next";
-import Script from "next/script";
 import "./globals.css";
 import { ServiceWorker } from "@/components/ServiceWorker";
+import { ThemeBoot } from "@/components/ThemeBoot";
 
 export const metadata: Metadata = {
   metadataBase: new URL(
@@ -51,8 +51,6 @@ export const viewport: Viewport = {
   themeColor: "#05050a",
 };
 
-const THEME_INIT = `(function(){try{var s=localStorage.getItem("cineverse-theme");var t=s==="light"||s==="dark"?s:(window.matchMedia("(prefers-color-scheme: light)").matches?"light":"dark");var r=document.documentElement;r.dataset.theme=t;r.style.colorScheme=t;}catch(e){}})();`;
-
 export default function RootLayout({
   children,
 }: {
@@ -61,11 +59,6 @@ export default function RootLayout({
   return (
     <html lang="en" className="h-full" data-theme="dark" suppressHydrationWarning>
       <head>
-        {/* Runs before hydration to set data-theme; Next manages the inline
-            script so it works with CSP and does not cause a hydration mismatch. */}
-        <Script id="theme-init" strategy="beforeInteractive">
-          {THEME_INIT}
-        </Script>
         <link rel="preconnect" href="https://fonts.googleapis.com" />
         <link
           rel="preconnect"
@@ -82,6 +75,7 @@ export default function RootLayout({
       </head>
       <body className="flex min-h-full flex-col">
         <div className="grain-overlay" aria-hidden />
+        <ThemeBoot />
         <ServiceWorker />
         {children}
       </body>

@@ -357,5 +357,6 @@ untouched. `npm run shots` refreshes screenshots in `shots/`.
   fonts simply fall back.
 - Carousel autoplay and decorative animations are disabled automatically for
   users who prefer reduced motion.
-- The theme lives in `localStorage` under `cineverse-theme`; the inline script in
-  `app/layout.tsx` applies it before hydration to avoid a flash.
+- The theme lives in `localStorage` under `cineverse-theme`; `components/ThemeBoot.tsx`
+  applies the stored/system theme after hydration (no inline `<script>`, avoids
+  React 19 "script rendered on the client" and hydration-mismatch issues).

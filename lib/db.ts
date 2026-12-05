@@ -32,8 +32,7 @@ const AUDIT_LIMIT = 200;
  */
 export const DB_FILE = process.env.CINEVERSE_DB_PATH
   ? path.resolve(/* turbopackIgnore: true */ process.cwd(), process.env.CINEVERSE_DB_PATH)
-  : path.join(process.cwd(), "data", "db.json");
-const DB_DIR = path.dirname(DB_FILE);
+  : path.join(process.cwd(), "data", "db.json");const DB_DIR = path.dirname(DB_FILE);
 
 interface Database {
   bookings: Booking[];
