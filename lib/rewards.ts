@@ -108,7 +108,7 @@ export function resolveRedemption(
   const wanted = Number.isFinite(requested)
     ? Math.max(0, Math.floor(requested))
     : 0;
-  if (wanted === 0) return { points: 0, discount: 0 };
+  if (wanted < MIN_REDEEM_POINTS) return { points: 0, discount: 0 };
 
   const allowed = maxRedeemablePoints(balance, payable);
   const points = Math.min(wanted, allowed);

@@ -65,8 +65,8 @@ test("maxRedeemablePoints requires a minimum balance and cannot exceed payable",
 test("resolveRedemption clamps to balance and payable", () => {
   assert.deepEqual(resolveRedemption(50, 20, 1000), { points: 20, discount: 20 });
   assert.deepEqual(resolveRedemption(50, 100, 30), { points: 30, discount: 30 });
-  assert.deepEqual(resolveRedemption(5, 100, 1000), { points: 5, discount: 5 });
-  assert.deepEqual(resolveRedemption(Number.NaN, 100, 1000), { points: 0, discount: 0 });
   assert.deepEqual(resolveRedemption(-5, 100, 1000), { points: 0, discount: 0 });
+  assert.deepEqual(resolveRedemption(Number.NaN, 100, 1000), { points: 0, discount: 0 });
+  assert.deepEqual(resolveRedemption(9, 100, 1000), { points: 0, discount: 0 }); // below minimum
   assert.deepEqual(resolveRedemption(10.9, 100, 1000), { points: 10, discount: 10 });
 });
