@@ -172,7 +172,10 @@ deselect it.
 
 | Variable | Default | Purpose |
 | --- | --- | --- |
-| `CINEVERSE_DB_PATH` | `data/db.json` | Alternate JSON store path |
+| `CINEVERSE_DB_PATH` | `data/db.json` | Alternate JSON store path (when no `MONGODB_URI`) |
+| `MONGODB_URI` | unset | **MongoDB Atlas** connection string; uses shared DB instead of JSON. `CINEVERSE_MONGODB_URI` alias |
+| `MONGODB_DB` | `cineverse` | Atlas database name |
+| `MONGODB_COLLECTION` | `store` | Atlas collection name |
 | `CINEVERSE_ADMIN_EMAILS` | empty | Comma-separated emails allowed into `/admin` |
 | `CINEVERSE_DEMO_ENABLED` | `1` | Set `0` to disable the shared demo login |
 | `CINEVERSE_PAYMENT_PROVIDER` | `demo` | `demo` works offline; other values return `503` until wired |
@@ -329,9 +332,10 @@ untouched. `npm run shots` refreshes screenshots in `shots/`.
 - **No production mail delivery by default.** Reminder and booking notifications
   fall back to `data/outbox` unless `RESEND_API_KEY` or
   `CINEVERSE_NOTIFICATION_WEBHOOK` is set.
-- **JSON storage is single-process.** Atomic writes protect against partial files,
-  not concurrent multi-instance deployments. Move to a real database before
-  horizontal scaling.
+- **JSON storage is single-process by default.** Atomic writes protect against
+  partial files, not concurrent multi-instance deployments. Set `MONGODB_URI`
+  to use **MongoDB Atlas** shared persistence (see `DEPLOYMENT.md`); a fully
+  atomic cross-instance seat-conflict transaction is still not implemented.
 - **Seat holds are best-effort.** They expire after five minutes and are re-checked
   at confirmation, but there is no websocket/live sync; availability refreshes
   every 20 seconds.

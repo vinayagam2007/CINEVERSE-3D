@@ -7,6 +7,7 @@ import {
   writeFile,
 } from "fs/promises";
 import path from "path";
+import { MongoClient, type Collection } from "mongodb";
 import { presoldSeatIds } from "./seatmap";
 import { summariseRewards, type RewardsSummary } from "./rewards";
 import type {
@@ -33,6 +34,36 @@ const AUDIT_LIMIT = 200;
 export const DB_FILE = process.env.CINEVERSE_DB_PATH
   ? path.resolve(/* turbopackIgnore: true */ process.cwd(), process.env.CINEVERSE_DB_PATH)
   : path.join(process.cwd(), "data", "db.json");const DB_DIR = path.dirname(DB_FILE);
+
+/* ----------------------- MongoDB Atlas backend -----------------------
+ * When `MONGODB_URI` (or `CINEVERSE_MONGODB_URI`) is set, the whole store is
+ * persisted as a single document in a MongoDB Atlas collection instead of a
+ * JSON file. This is what makes a serverless/multi-instance host (e.g. Vercel)
+ * share sessions/users/bookings across requests. `CINEVERSE_DB_PATH` JSON is
+ * used only when no Mongo URI is configured.
+ */
+const MONGODB_URI =
+  process.env.MONGODB_URI ?? process.env.CINEVERSE_MONGODB_URI ?? "";
+const MONGODB_DB = process.env.MONGODB_DB ?? "cineverse";
+const MONGODB_COLLECTION = process.env.MONGODB_COLLECTION ?? "store";
+const STORE_DOC_ID = "cineverse";
+
+type StoreDocument = Database & { _id: string };
+
+let mongoPromise: Promise<MongoClient> | null = null;
+
+function isMongoDbConfigured(): boolean {
+  return MONGODB_URI.trim().length > 0;
+}
+
+async function getMongoCollection(): Promise<Collection<StoreDocument>> {
+  if (!MONGODB_URI) throw new Error("MONGODB_URI is not set");
+  mongoPromise ??= MongoClient.connect(MONGODB_URI);
+  const client = await mongoPromise;
+  return client
+    .db(MONGODB_DB)
+    .collection<StoreDocument>(MONGODB_COLLECTION);
+}
 
 interface Database {
   bookings: Booking[];
@@ -83,6 +114,12 @@ function normalise(parsed: Partial<Database>): Database {
  * and booking. We keep a copy of the broken file and surface an error instead.
  */
 async function readDb(): Promise<Database> {
+  if (isMongoDbConfigured()) {
+    const collection = await getMongoCollection();
+    const doc = await collection.findOne({ _id: STORE_DOC_ID });
+    return normalise((doc ?? {}) as Partial<Database>);
+  }
+
   let raw: string;
   try {
     raw = await readFile(DB_FILE, "utf8");
@@ -109,6 +146,16 @@ async function readDb(): Promise<Database> {
  * platforms/filesystems where rename-over-existing is not allowed.
  */
 async function writeDb(db: Database): Promise<void> {
+  if (isMongoDbConfigured()) {
+    const collection = await getMongoCollection();
+    await collection.replaceOne(
+      { _id: STORE_DOC_ID },
+      { ...db },
+      { upsert: true },
+    );
+    return;
+  }
+
   await mkdir(DB_DIR, { recursive: true });
   const json = JSON.stringify(db, null, 2);
   const temp = `${DB_FILE}.tmp-${process.pid}-${Date.now()}`;
@@ -716,3 +763,4 @@ export async function deleteUserSessions(
     await writeDb(db);
   });
 }
+

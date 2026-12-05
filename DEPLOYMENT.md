@@ -60,7 +60,42 @@ docker run -d -p 3000:3000 \
 > Docker isn't installed in this environment, so the image isn't built/verified
 > here; the app itself builds with `npm run build`.
 
-## Option C — GitHub + managed platform
+## Option C - MongoDB Atlas persistence (recommended for serverless)
+
+App hosting is separate; this replaces the **JSON store** with a **MongoDB
+Atlas** database. The app stores the whole `Database` object as one document
+(`_id: "cineverse"`) in `MONGODB_DB.MONGODB_COLLECTION`, reusing the same
+`readDb`/`writeDb` logic. With `MONGODB_URI` set, `CINEVERSE_DB_PATH` JSON is
+ignored; without it, the JSON fallback is used. **Nothing real-time is needed.**
+
+1. **Create a MongoDB Atlas cluster** at https://cloud.mongodb.com and note the
+   project. (M0 free tier works for a demo.)
+2. **Create a database user** with read/write on the `cineverse` DB. Don't reuse
+   admin.
+3. **Network Access:** for serverless (Vercel) allow `0.0.0.0/0`, or add your
+   app's egress IPs; otherwise `getCurrentUser` can't read sessions.
+4. **Get the connection string** `mongodb+srv://user:pass@cluster.mongodb.net/?retryWrites=true&w=majority`.
+   **Never commit it**; put it in env/secrets only. We don't print it.
+5. **Set env** (e.g. Vercel → Project → Environment Variables → Production):
+   ```
+   MONGODB_URI=mongodb+srv://user:pass@cluster.mongodb.net/?retryWrites=true&w=majority
+   MONGODB_DB=cineverse
+   MONGODB_COLLECTION=store
+   ```
+   Alias `CINEVERSE_MONGODB_URI`. On Vercel, remove `CINEVERSE_DB_PATH=/tmp/...`
+   (it's only used when no Mongo URI is set).
+6. **Deploy.** `mongodb` driver is bundled. On first write a `cineverse` doc is
+   upserted; `npm run db:reset` only resets the JSON file, not Atlas.
+
+This fixes **shared persistence** for sessions/users/bookings across serverless
+instances, so `POST /api/auth/login` + `GET /` `getCurrentUser()` see the same
+session. **Honest caveat:** the in-process `enqueue` + `replaceOne` is not
+cross-instance atomic; two instances can race `createBookingChecked`. A full
+production rollout should add a Mongo transaction or unique seat index.
+MongoDB Atlas is a database, **not app hosting**; still host Next.js
+(Vercel/Docker/Node).
+
+## Option D - GitHub + managed platform
 
 The repo is connected to `https://github.com/vinayagam2007/CINEVERSE-3D.git`.
 On a managed Node host (Vercel/Render/Railway/Fly/Netlify-Node/etc.):
@@ -69,10 +104,8 @@ On a managed Node host (Vercel/Render/Railway/Fly/Netlify-Node/etc.):
 - Set the env vars in *Configuration* below.
 - **Storage caveat:** most serverless hosts have ephemeral filesystems and run
   multiple instances. The built-in **JSON store is single-process** and not
-  safe there. Use **Option A/B with a persistent volume**, or first replace
-  `lib/db.ts` with a real database (Postgres + a driver), which this project
-  does not include. *Real listings, licensed art/trailers, a real payment
-  gateway and production email are separate blocked items.*
+  safe there. Use **Option A/B with a persistent volume**, **Option C
+  (MongoDB Atlas)**, or replace `lib/db.ts` further.
 
 ## Configuration
 
@@ -82,7 +115,7 @@ See `.env.example`. Most relevant for hosting:
 | --- | --- |
 | `NEXT_PUBLIC_SITE_URL` | Public `https://` origin |
 | `CINEVERSE_TICKET_SECRET` | Long random secret; signs QR payloads |
-| `CINEVERSE_DB_PATH` | Writable persistent JSON path (or migrate off JSON) |
+| `CINEVERSE_DB_PATH` | Writable persistent JSON path when no `MONGODB_URI` |
 | `CINEVERSE_ADMIN_EMAILS` | Admin/box-office emails |
 | `CINEVERSE_DEMO_ENABLED` | `0` to disable shared demo login |
 | `CINEVERSE_INSECURE_COOKIE` | leave unset with HTTPS; `1` only for plain-HTTP testing |
@@ -94,8 +127,14 @@ tokens. `.gitignore`, `.dockerignore`, and `.env.example` already reflect this.
 
 ## Storage
 
+**JSON fallback (no `MONGODB_URI`):**
 - `data/db.json` is created at runtime; `npm run db:reset` wipes it.
 - Atomic temp+rename writes protect against partial files but **not**
   concurrent multi-instance deployments.
 - Malformed JSON fails loudly (copies `*.corrupt-<ts>.json`, never silently
   wipes). Back up `data/` before upgrades.
+
+**MongoDB Atlas (`MONGODB_URI` set, see Option C):** shared persistent store;
+JSON reset commands don't touch Atlas. Requires Atlas network access + a DB
+user. Not committed.
+
