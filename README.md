@@ -27,8 +27,6 @@ themes, and can be installed as a PWA.
 - **Auto-looping movie showcase** — the home hero rotates through every
   now-showing film every 6.5 seconds with dots, previous/next controls, and a
   per-movie book link. It pauses on hover/focus and respects reduced motion.
-- **Custom cursor bubble** — on desktop, a soft gold bubble with coloured trails
-  follows the pointer and expands over links, buttons and inputs.
 - **3D theatre hall** — curved video screen playing the selected movie's trailer,
   raked seat rows, aisle gaps, screen glow, ambient lights and three camera
   presets (Audience / Balcony / Screen).
@@ -254,7 +252,6 @@ app/
     admin/check-in/           Ticket code check-in
     notify/                   Coming-soon reminder signup
 components/
-  CursorBubble.tsx              Pointer-following bubble + trails
   ThemeToggle.tsx               Dark/light toggle with localStorage persistence
   HeroCarousel.tsx              Auto-looping now-showing showcase
   MovieBrowser.tsx              Search, filters and sort for the catalogue
@@ -358,8 +355,7 @@ untouched. `npm run shots` refreshes screenshots in `shots/`.
   texture.
 - Fonts load from Google Fonts with system fallbacks; 3D and booking work offline,
   fonts simply fall back.
-- The custom cursor, carousel autoplay and decorative animations are disabled
-  automatically for users who prefer reduced motion (and the cursor on touch
-  devices).
+- Carousel autoplay and decorative animations are disabled automatically for
+  users who prefer reduced motion.
 - The theme lives in `localStorage` under `cineverse-theme`; the inline script in
   `app/layout.tsx` applies it before hydration to avoid a flash.

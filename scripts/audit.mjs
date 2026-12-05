@@ -114,21 +114,6 @@ const loginChecks = await page.evaluate(() => ({
 }));
 console.log("LOGIN GATE", loginChecks);
 
-await page.mouse.move(420, 300);
-await page.mouse.move(760, 420, { steps: 12 });
-await page.waitForTimeout(450);
-const cursor = await page.evaluate(() => {
-  const ring = document.querySelector(".cursor-ring");
-  const fx = document.querySelector(".cursor-fx");
-  return {
-    rendered: Boolean(ring && fx),
-    active: document.documentElement.classList.contains("has-cursor-bubble"),
-    display: fx ? getComputedStyle(fx).display : null,
-    opacity: ring ? getComputedStyle(ring).opacity : null,
-    moving: Boolean(ring?.style.transform),
-  };
-});
-console.log("CURSOR BUBBLE", cursor);
 await page.screenshot({ path: `${OUT}/10-login.png` });
 
 await page.getByRole("button", { name: /demo account/i }).click();

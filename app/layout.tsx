@@ -1,7 +1,6 @@
 import type { Metadata, Viewport } from "next";
 import Script from "next/script";
 import "./globals.css";
-import { CursorBubble } from "@/components/CursorBubble";
 import { ServiceWorker } from "@/components/ServiceWorker";
 
 export const metadata: Metadata = {
@@ -83,7 +82,6 @@ export default function RootLayout({
       </head>
       <body className="flex min-h-full flex-col">
         <div className="grain-overlay" aria-hidden />
-        <CursorBubble />
         <ServiceWorker />
         {children}
       </body>
