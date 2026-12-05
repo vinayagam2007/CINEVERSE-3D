@@ -1,4 +1,5 @@
 import type { Metadata, Viewport } from "next";
+import Script from "next/script";
 import "./globals.css";
 import { CursorBubble } from "@/components/CursorBubble";
 import { ServiceWorker } from "@/components/ServiceWorker";
@@ -61,7 +62,11 @@ export default function RootLayout({
   return (
     <html lang="en" className="h-full" data-theme="dark" suppressHydrationWarning>
       <head>
-        <script dangerouslySetInnerHTML={{ __html: THEME_INIT }} />
+        {/* Runs before hydration to set data-theme; Next manages the inline
+            script so it works with CSP and does not cause a hydration mismatch. */}
+        <Script id="theme-init" strategy="beforeInteractive">
+          {THEME_INIT}
+        </Script>
         <link rel="preconnect" href="https://fonts.googleapis.com" />
         <link
           rel="preconnect"
