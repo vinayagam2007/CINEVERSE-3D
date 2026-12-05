@@ -45,4 +45,5 @@ next-env.d.ts
 /data/audit-db.json
 /data/*.corrupt-*.json
 /data/*.tmp-*
+/data/outbox/
 /shots/
