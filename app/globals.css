@@ -15,6 +15,15 @@
   --font-sans: "Manrope", "Segoe UI", ui-sans-serif, system-ui, sans-serif;
 }
 
+/* Cursor-bubble palette. RGB triplets so the same values work inside
+   `rgba(var(--token), alpha)`. Light mode swaps to deeper inks because the
+   bubble switches from screen blending to normal blending. */
+:root {
+  --cursor-gold: 246, 183, 60;
+  --cursor-ember: 255, 90, 60;
+  --cursor-blue: 92, 124, 255;
+}
+
 /* ----------------------------- light theme ------------------------------
    Tailwind v4 utilities resolve their colours from these custom properties,
    so remapping the palette flips the whole UI without touching every class.
@@ -31,6 +40,9 @@
   --color-mist: #565672;
   --color-white: #14141f;
   --color-black: #e9e9f2;
+  --cursor-gold: 164, 101, 10;
+  --cursor-ember: 196, 62, 38;
+  --cursor-blue: 52, 78, 190;
 }
 
 [data-theme="light"] .keep-dark {
@@ -234,7 +246,14 @@
   inset: 0;
   z-index: 140;
   pointer-events: none;
+  /* Screen blending makes the glow luminous on dark surfaces. */
   mix-blend-mode: screen;
+}
+
+/* On light surfaces screen blending washes out, so invert the approach:
+   normal blending with deeper ink colours keeps the bubble legible. */
+[data-theme="light"] .cursor-fx {
+  mix-blend-mode: normal;
 }
 
 @media (hover: hover) and (pointer: fine) {
@@ -250,11 +269,11 @@
   width: 38px;
   height: 38px;
   border-radius: 999px;
-  border: 1.5px solid rgba(246, 183, 60, 0.5);
-  background: rgba(246, 183, 60, 0.05);
+  border: 1.5px solid rgba(var(--cursor-gold), 0.5);
+  background: rgba(var(--cursor-gold), 0.05);
   box-shadow:
-    0 0 26px rgba(246, 183, 60, 0.35),
-    inset 0 0 14px rgba(246, 183, 60, 0.14);
+    0 0 26px rgba(var(--cursor-gold), 0.35),
+    inset 0 0 14px rgba(var(--cursor-gold), 0.14);
   opacity: 0;
   transition: opacity 0.2s ease;
   will-change: transform;
@@ -264,7 +283,7 @@
   position: absolute;
   inset: 6px;
   border-radius: inherit;
-  background: radial-gradient(circle, rgba(246, 183, 60, 0.32), transparent 66%);
+  background: radial-gradient(circle, rgba(var(--cursor-gold), 0.32), transparent 66%);
   filter: blur(3px);
 }
 
@@ -276,10 +295,15 @@
   height: 5px;
   border-radius: 999px;
   background: #ffd98a;
-  box-shadow: 0 0 12px rgba(246, 183, 60, 0.9);
+  box-shadow: 0 0 12px rgba(var(--cursor-gold), 0.9);
   opacity: 0;
   transition: opacity 0.2s ease;
   will-change: transform;
+}
+
+[data-theme="light"] .cursor-dot {
+  background: rgb(var(--cursor-gold));
+  box-shadow: 0 0 10px rgba(var(--cursor-gold), 0.6);
 }
 
 .cursor-trail {
@@ -295,13 +319,13 @@
 .cursor-trail--one {
   width: 20px;
   height: 20px;
-  background: radial-gradient(circle, rgba(255, 90, 60, 0.35), transparent 70%);
+  background: radial-gradient(circle, rgba(var(--cursor-ember), 0.35), transparent 70%);
 }
 
 .cursor-trail--two {
   width: 34px;
   height: 34px;
-  background: radial-gradient(circle, rgba(92, 124, 255, 0.28), transparent 70%);
+  background: radial-gradient(circle, rgba(var(--cursor-blue), 0.28), transparent 70%);
 }
 
 @media (prefers-reduced-motion: reduce) {

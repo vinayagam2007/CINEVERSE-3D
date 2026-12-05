@@ -31,6 +31,22 @@ export function CursorBubble() {
     const root = document.documentElement;
     root.classList.add("has-cursor-bubble");
 
+    // The ring colour lives in CSS so both themes can tune it. Re-read it when
+    // the theme attribute changes instead of calling getComputedStyle per frame.
+    let goldRGB = "246, 183, 60";
+    const readPalette = () => {
+      const value = getComputedStyle(root)
+        .getPropertyValue("--cursor-gold")
+        .trim();
+      if (value) goldRGB = value;
+    };
+    readPalette();
+    const themeObserver = new MutationObserver(readPalette);
+    themeObserver.observe(root, {
+      attributes: true,
+      attributeFilter: ["data-theme"],
+    });
+
     let pointerX = window.innerWidth / 2;
     let pointerY = window.innerHeight / 2;
     let ringX = pointerX;
@@ -100,8 +116,9 @@ export function CursorBubble() {
       dot.style.transform = `translate3d(${dotX}px, ${dotY}px, 0) translate(-50%, -50%) scale(${1 - hover * 0.35})`;
       trailOne.style.transform = `translate3d(${oneX}px, ${oneY}px, 0) translate(-50%, -50%) scale(${1 + hover * 0.9})`;
       trailTwo.style.transform = `translate3d(${twoX}px, ${twoY}px, 0) translate(-50%, -50%) scale(${1 + hover * 1.25})`;
-      ring.style.borderColor = `rgba(246, 183, 60, ${0.45 + hover * 0.5})`;
-      ring.style.backgroundColor = `rgba(246, 183, 60, ${0.04 + hover * 0.12})`;
+      const light = root.dataset.theme === "light";
+      ring.style.borderColor = `rgba(${goldRGB}, ${(light ? 0.62 : 0.45) + hover * (light ? 0.32 : 0.5)})`;
+      ring.style.backgroundColor = `rgba(${goldRGB}, ${(light ? 0.07 : 0.04) + hover * (light ? 0.13 : 0.12)})`;
 
       frame = requestAnimationFrame(tick);
     };
@@ -115,6 +132,7 @@ export function CursorBubble() {
 
     return () => {
       cancelAnimationFrame(frame);
+      themeObserver.disconnect();
       window.removeEventListener("pointermove", onPointerMove);
       window.removeEventListener("pointerdown", onPointerDown);
       window.removeEventListener("pointerup", onPointerUp);
