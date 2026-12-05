@@ -318,6 +318,17 @@ export function AuthExperience({
                 />
               ) : null}
 
+              {isRegister ? null : (
+                <p className="text-right text-[11px]">
+                  <Link
+                    href="/forgot-password"
+                    className="font-semibold text-mist transition hover:text-gold"
+                  >
+                    Forgot password?
+                  </Link>
+                </p>
+              )}
+
               {error ? (
                 <div
                   role="alert"

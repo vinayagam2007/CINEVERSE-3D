@@ -12,10 +12,18 @@ import {
   Trash2,
   UserRound,
 } from "lucide-react";
+import { RewardsCard } from "@/components/RewardsCard";
 import type { PublicUser } from "@/lib/types";
+import type { RewardsSummary } from "@/lib/rewards";
 import { isValidPhone } from "@/lib/utils";
 
-export function ProfileExperience({ user }: { user: PublicUser }) {
+export function ProfileExperience({
+  user,
+  rewards,
+}: {
+  user: PublicUser;
+  rewards: RewardsSummary;
+}) {
   const router = useRouter();
   const [profile, setProfile] = useState({ name: user.name, phone: user.phone });
   const [profileBusy, setProfileBusy] = useState(false);
@@ -251,6 +259,8 @@ export function ProfileExperience({ user }: { user: PublicUser }) {
             Save changes
           </button>
         </form>
+
+        <RewardsCard rewards={rewards} />
 
         <form
           onSubmit={changePassword}

@@ -25,3 +25,32 @@ jobs:
         run: npm test
       - name: Production build
         run: npm run build
+
+  smoke:
+    runs-on: ubuntu-latest
+    needs: verify
+    env:
+      NEXT_TELEMETRY_DISABLED: "1"
+      CINEVERSE_DB_PATH: data/ci-db.json
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm run build
+      - name: Start server
+        run: |
+          npx next start -p 3000 > /tmp/next.log 2>&1 &
+          echo $! > /tmp/next.pid
+      - name: Smoke test
+        run: |
+          for i in $(seq 1 30); do
+            if curl -sf http://localhost:3000/login > /dev/null; then break; fi
+            sleep 1
+          done
+          npm run smoke
+      - name: Stop server
+        if: always()
+        run: kill $(cat /tmp/next.pid) || true

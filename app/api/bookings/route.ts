@@ -4,10 +4,12 @@ import {
   createBookingChecked,
   getBookingsByIds,
   getBookingsForUser,
+  getRewardsForUser,
 } from "@/lib/db";
 import { notifyBookingConfirmed } from "@/lib/notifications";
 import { chargeBooking, PaymentConfigError } from "@/lib/payments";
 import { discountFor, findPromo, pointsFor } from "@/lib/promos";
+import { resolveRedemption } from "@/lib/rewards";
 import { clientAddress, rateLimit } from "@/lib/rate-limit";
 import { isSameOrigin } from "@/lib/request";
 import { buildSeatLayout } from "@/lib/seatmap";
@@ -27,6 +29,7 @@ interface BookingBody {
   email?: unknown;
   phone?: unknown;
   promo?: unknown;
+  redeemPoints?: unknown;
 }
 
 function asString(value: unknown): string {
@@ -145,7 +148,23 @@ export async function POST(request: Request) {
   const fee = seats.length * FEE_PER_SEAT;
   const promoCode = findPromo(asString(body.promo))?.code;
   const discount = discountFor(seatTotal, promoCode);
-  const total = Math.max(0, seatTotal + fee - discount);
+
+  // Reward points are validated against the live balance at the moment of
+  // checkout. A cancelled booking releases its points automatically because
+  // only confirmed bookings contribute to the balance.
+  const payable = Math.max(0, seatTotal + fee - discount);
+  const rewards = await getRewardsForUser(user.id);
+  const requestedPoints = Number(
+    typeof body.redeemPoints === "number" || typeof body.redeemPoints === "string"
+      ? body.redeemPoints
+      : 0,
+  );
+  const redemption = resolveRedemption(
+    Number.isFinite(requestedPoints) ? requestedPoints : 0,
+    rewards.balance,
+    payable,
+  );
+  const total = Math.max(0, payable - redemption.discount);
 
   let payment;
   try {
@@ -184,6 +203,8 @@ export async function POST(request: Request) {
       discount,
       promoCode,
       pointsEarned: pointsFor(total),
+      pointsRedeemed: redemption.points || undefined,
+      rewardDiscount: redemption.discount || undefined,
       total,
       name,
       email,

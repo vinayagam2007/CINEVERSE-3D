@@ -11,7 +11,15 @@
 import { mkdir, readFile, rename, writeFile } from "node:fs/promises";
 import path from "node:path";
 
-const EMPTY = { bookings: [], users: [], sessions: [], holds: [], interests: [] };
+const EMPTY = {
+  bookings: [],
+  users: [],
+  sessions: [],
+  holds: [],
+  interests: [],
+  passwordResets: [],
+  audit: [],
+};
 
 const command = process.argv[2] ?? "reset";
 const target = process.argv[3] ?? process.env.CINEVERSE_DB_PATH ?? "data/db.json";
@@ -63,9 +71,31 @@ if (command === "reset") {
   db.interests = (db.interests ?? []).filter(
     (interest) => !isDemo(interest.email),
   );
+  db.passwordResets = (db.passwordResets ?? []).filter(
+    (reset) => !demoUserIds.has(reset.userId),
+  );
+
+  // Also drop expired sessions, expired holds and stale reset tokens.
+  const now = Date.now();
+  const sessionsBefore = db.sessions.length;
+  const holdsBefore = db.holds.length;
+  const resetsBefore = db.passwordResets.length;
+  db.sessions = db.sessions.filter(
+    (session) => new Date(session.expiresAt).getTime() > now,
+  );
+  db.holds = db.holds.filter(
+    (hold) => new Date(hold.expiresAt).getTime() > now,
+  );
+  db.passwordResets = db.passwordResets.filter(
+    (reset) => !reset.usedAt && new Date(reset.expiresAt).getTime() > now,
+  );
+
   await write(db);
   console.log(
-    `Pruned ${file}: ${db.users.length} users, ${db.bookings.length} bookings`,
+    `Pruned ${file}: ${db.users.length} users, ${db.bookings.length} bookings; ` +
+      `removed ${sessionsBefore - db.sessions.length} expired sessions, ` +
+      `${holdsBefore - db.holds.length} expired holds, ` +
+      `${resetsBefore - db.passwordResets.length} stale resets`,
   );
 } else {
   console.error(`Unknown command "${command}". Use reset or prune.`);

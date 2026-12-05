@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { AdminDashboard } from "@/components/AdminDashboard";
 import { getCurrentUser, isAdminEmail } from "@/lib/auth";
-import { getAllBookings } from "@/lib/db";
+import { getAllBookings, getAuditLog } from "@/lib/db";
 
 export const dynamic = "force-dynamic";
 
@@ -15,5 +15,6 @@ export default async function AdminPage() {
   if (!user || !isAdminEmail(user.email)) notFound();
 
   const bookings = await getAllBookings();
-  return <AdminDashboard bookings={bookings} />;
+  const audit = await getAuditLog(15);
+  return <AdminDashboard bookings={bookings} audit={audit} />;
 }

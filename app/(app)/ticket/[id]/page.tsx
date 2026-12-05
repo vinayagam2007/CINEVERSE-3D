@@ -19,6 +19,7 @@ import { TicketActions } from "@/components/TicketActions";
 import { getCurrentUser } from "@/lib/auth";
 import { getBooking } from "@/lib/db";
 import { getMovie } from "@/lib/movies";
+import { ticketQrPayload } from "@/lib/ticket";
 import { formatDateTime, formatLongDate, inr, seatList } from "@/lib/utils";
 
 export const dynamic = "force-dynamic";
@@ -61,7 +62,7 @@ export default async function TicketPage({
 
   const movie = getMovie(booking.movieId);
   const qr = await QRCode.toDataURL(
-    `CINEVERSE3D|${booking.code}|${booking.movieTitle}|${booking.date} ${booking.time}|${seatList(booking.seats)}|${booking.total}`,
+    ticketQrPayload(booking.code),
     {
       width: 360,
       margin: 1,
@@ -206,11 +207,17 @@ export default async function TicketPage({
                       +{booking.pointsEarned} reward points
                     </p>
                   ) : null}
+                  {booking.pointsRedeemed ? (
+                    <p className="mt-0.5 text-[9px] font-semibold text-sky-300/80">
+                      −{inr(booking.rewardDiscount ?? booking.pointsRedeemed)} ·{" "}
+                      {booking.pointsRedeemed} pts redeemed
+                    </p>
+                  ) : null}
                 </div>
               </div>
 
               <div className="mt-6 border-t border-white/10 pt-5">
-                <TicketActions code={booking.code} />
+                <TicketActions code={booking.code} bookingId={booking.id} />
                 <p className="mt-3 flex items-center gap-1.5 text-[9px] text-white/30">
                   <ShieldCheck size={11} className="text-emerald-400" /> Booked on{" "}
                   {formatDateTime(booking.createdAt)} · Demo payment

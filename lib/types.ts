@@ -38,6 +38,8 @@ export interface Booking {
   discount?: number;
   promoCode?: string;
   pointsEarned?: number;
+  pointsRedeemed?: number;
+  rewardDiscount?: number;
   total: number;
   name: string;
   email: string;
@@ -64,6 +66,27 @@ export interface InterestRecord {
   movieId: string;
   email: string;
   userId?: string;
+  createdAt: string;
+}
+
+/**
+ * A single-use password-reset token. Only the SHA-256 hash is stored so a
+ * leaked database cannot be used to reset accounts.
+ */
+export interface PasswordResetRecord {
+  id: string;
+  userId: string;
+  tokenHash: string;
+  expiresAt: string;
+  createdAt: string;
+  usedAt?: string;
+}
+
+export interface AuditRecord {
+  id: string;
+  actorEmail: string;
+  action: string;
+  detail: string;
   createdAt: string;
 }
 

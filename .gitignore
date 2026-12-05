@@ -43,6 +43,8 @@ next-env.d.ts
 # local booking data and QA artifacts
 /data/db.json
 /data/audit-db.json
+/data/ci-db.json
+/data/build-db.json
 /data/*.corrupt-*.json
 /data/*.tmp-*
 /data/outbox/

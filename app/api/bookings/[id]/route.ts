@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { getCurrentUser } from "@/lib/auth";
 import { cancelBooking, getBooking } from "@/lib/db";
+import { notifyBookingCancelled } from "@/lib/notifications";
 import { isSameOrigin } from "@/lib/request";
 import { getShow } from "@/lib/shows";
 
@@ -44,6 +45,8 @@ export async function PATCH(
       { status: result.status },
     );
   }
+
+  void notifyBookingCancelled(result.booking, new URL(request.url).origin);
 
   return NextResponse.json(
     { booking: result.booking },

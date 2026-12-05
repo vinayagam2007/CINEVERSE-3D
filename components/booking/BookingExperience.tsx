@@ -35,6 +35,7 @@ import type { SceneSeat, ViewPreset } from "./TheaterScene";
 import { useRenderMode } from "./useRenderMode";
 import type { Movie } from "@/lib/movies";
 import { discountFor, findPromo, pointsFor } from "@/lib/promos";
+import { maxRedeemablePoints } from "@/lib/rewards";
 import type { ShowFormat } from "@/lib/types";
 import { cn, inr, isValidEmail, isValidPhone } from "@/lib/utils";
 
@@ -90,6 +91,8 @@ export function BookingExperience({
   const [promoInput, setPromoInput] = useState("");
   const [promoCode, setPromoCode] = useState<string | null>(null);
   const [promoError, setPromoError] = useState<string | null>(null);
+  const [rewardsBalance, setRewardsBalance] = useState(0);
+  const [redeemPoints, setRedeemPoints] = useState(0);
 
   const selectedRef = useRef(selected);
   useEffect(() => {
@@ -107,7 +110,10 @@ export function BookingExperience({
   const seatTotal = selectedSeats.reduce((sum, seat) => sum + seat.price, 0);
   const fee = selectedSeats.length * FEE_PER_SEAT;
   const discount = discountFor(seatTotal, promoCode);
-  const total = Math.max(0, seatTotal + fee - discount);
+  const subtotal = Math.max(0, seatTotal + fee - discount);
+  const maxRedeemable = maxRedeemablePoints(rewardsBalance, subtotal);
+  const appliedPoints = Math.min(redeemPoints, maxRedeemable);
+  const total = Math.max(0, subtotal - appliedPoints);
   const points = pointsFor(total);
   const available = seatData.filter((seat) => !seat.sold).length;
   const holdSeconds = holdExpiresAt
@@ -247,6 +253,28 @@ export function BookingExperience({
     }
   }, [selected, show.id]);
 
+  // Reward-point balance used for optional redemption at checkout.
+  useEffect(() => {
+    let cancelled = false;
+    (async () => {
+      try {
+        const response = await fetch("/api/rewards", {
+          headers: { Accept: "application/json" },
+        });
+        if (!response.ok) return;
+        const data = (await response.json()) as { balance?: number };
+        if (!cancelled && typeof data.balance === "number") {
+          setRewardsBalance(data.balance);
+        }
+      } catch {
+        /* offline or signed out: no redemption */
+      }
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
   // Debounced hold + periodic refresh keep availability and holds current.
   useEffect(() => {
     if (!selected.length) {
@@ -373,6 +401,7 @@ export function BookingExperience({
           email: form.email.trim(),
           phone: form.phone.trim(),
           promo: promoCode ?? "",
+          redeemPoints: appliedPoints,
         }),
       });
       const data = (await response.json()) as {
@@ -406,6 +435,7 @@ export function BookingExperience({
       } catch {
         /* storage disabled */
       }
+      setRedeemPoints(0);
       router.push(`/ticket/${data.id}`);
     } catch (error) {
       setPayError(
@@ -752,6 +782,58 @@ export function BookingExperience({
                 <Row
                   label={`Promo ${promoCode}`}
                   value={`− ${inr(discount)}`}
+                  muted
+                />
+              ) : null}
+              {rewardsBalance > 0 || appliedPoints > 0 ? (
+                <div className="my-2 rounded-xl border border-gold/20 bg-gold/[0.04] p-2.5">
+                  <p className="text-[10px] font-semibold text-gold">
+                    {rewardsBalance} reward point{rewardsBalance === 1 ? "" : "s"} · worth{" "}
+                    {inr(rewardsBalance)}
+                  </p>
+                  {maxRedeemable > 0 ? (
+                    <div className="mt-1.5 flex items-center gap-2">
+                      <input
+                        type="number"
+                        min={0}
+                        max={maxRedeemable}
+                        step={1}
+                        value={appliedPoints}
+                        onChange={(event) => {
+                          const next = Math.max(
+                            0,
+                            Math.min(
+                              maxRedeemable,
+                              Math.floor(Number(event.target.value) || 0),
+                            ),
+                          );
+                          setRedeemPoints(next);
+                        }}
+                        aria-label="Reward points to redeem"
+                        className="input h-8 w-20 px-2 py-1 text-[11px]"
+                      />
+                      <span className="text-[9px] text-white/40">
+                        − {inr(appliedPoints)}
+                      </span>
+                      <button
+                        type="button"
+                        onClick={() => setRedeemPoints(maxRedeemable)}
+                        className="ml-auto rounded-lg border border-gold/30 px-2 py-1 text-[9px] font-bold text-gold transition hover:bg-gold/10"
+                      >
+                        Use max
+                      </button>
+                    </div>
+                  ) : (
+                    <p className="mt-1 text-[9px] text-white/40">
+                      10+ points can be redeemed on a booking.
+                    </p>
+                  )}
+                </div>
+              ) : null}
+              {appliedPoints > 0 ? (
+                <Row
+                  label={`Reward points (${appliedPoints})`}
+                  value={`− ${inr(appliedPoints)}`}
                   muted
                 />
               ) : null}

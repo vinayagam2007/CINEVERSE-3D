@@ -1,4 +1,4 @@
-import { randomBytes, randomUUID } from "crypto";
+import { createHash, randomBytes, randomUUID } from "crypto";
 import {
   mkdir,
   readFile,
@@ -8,10 +8,13 @@ import {
 } from "fs/promises";
 import path from "path";
 import { presoldSeatIds } from "./seatmap";
+import { summariseRewards, type RewardsSummary } from "./rewards";
 import type {
+  AuditRecord,
   Booking,
   HoldRecord,
   InterestRecord,
+  PasswordResetRecord,
   PublicUser,
   SessionRecord,
   UserRecord,
@@ -19,6 +22,8 @@ import type {
 
 const SESSION_DAYS = 30;
 export const HOLD_MINUTES = 5;
+const RESET_MINUTES = 30;
+const AUDIT_LIMIT = 200;
 
 /**
  * `CINEVERSE_DB_PATH` lets the QA scripts (and tests) point at a throwaway
@@ -36,6 +41,8 @@ interface Database {
   sessions: SessionRecord[];
   holds: HoldRecord[];
   interests: InterestRecord[];
+  passwordResets: PasswordResetRecord[];
+  audit: AuditRecord[];
 }
 
 export class DbCorruptError extends Error {
@@ -46,7 +53,15 @@ export class DbCorruptError extends Error {
 }
 
 function emptyDb(): Database {
-  return { bookings: [], users: [], sessions: [], holds: [], interests: [] };
+  return {
+    bookings: [],
+    users: [],
+    sessions: [],
+    holds: [],
+    interests: [],
+    passwordResets: [],
+    audit: [],
+  };
 }
 
 function normalise(parsed: Partial<Database>): Database {
@@ -56,6 +71,10 @@ function normalise(parsed: Partial<Database>): Database {
     sessions: Array.isArray(parsed.sessions) ? parsed.sessions : [],
     holds: Array.isArray(parsed.holds) ? parsed.holds : [],
     interests: Array.isArray(parsed.interests) ? parsed.interests : [],
+    passwordResets: Array.isArray(parsed.passwordResets)
+      ? parsed.passwordResets
+      : [],
+    audit: Array.isArray(parsed.audit) ? parsed.audit : [],
   };
 }
 
@@ -140,6 +159,70 @@ function pruneHolds(db: Database): void {
   db.holds = db.holds.filter(
     (hold) => new Date(hold.expiresAt).getTime() > now,
   );
+}
+
+/** Drops expired sessions, expired holds and stale reset tokens in place. */
+function pruneExpiredData(db: Database): {
+  sessions: number;
+  holds: number;
+  passwordResets: number;
+} {
+  const now = Date.now();
+  const sessionsBefore = db.sessions.length;
+  const holdsBefore = db.holds.length;
+  const resetsBefore = db.passwordResets.length;
+
+  db.sessions = db.sessions.filter(
+    (session) => new Date(session.expiresAt).getTime() > now,
+  );
+  db.holds = db.holds.filter(
+    (hold) => new Date(hold.expiresAt).getTime() > now,
+  );
+  db.passwordResets = db.passwordResets.filter(
+    (reset) =>
+      !reset.usedAt && new Date(reset.expiresAt).getTime() > now,
+  );
+
+  return {
+    sessions: sessionsBefore - db.sessions.length,
+    holds: holdsBefore - db.holds.length,
+    passwordResets: resetsBefore - db.passwordResets.length,
+  };
+}
+
+function pushAudit(
+  db: Database,
+  input: { actorEmail: string; action: string; detail: string },
+): void {
+  db.audit.push({
+    id: randomUUID(),
+    actorEmail: input.actorEmail,
+    action: input.action,
+    detail: input.detail,
+    createdAt: new Date().toISOString(),
+  });
+  if (db.audit.length > AUDIT_LIMIT) {
+    db.audit = db.audit.slice(-AUDIT_LIMIT);
+  }
+}
+
+export async function appendAudit(input: {
+  actorEmail: string;
+  action: string;
+  detail: string;
+}): Promise<void> {
+  await enqueue(async () => {
+    const db = await readDb();
+    pushAudit(db, input);
+    await writeDb(db);
+  });
+}
+
+export async function getAuditLog(limit = 20): Promise<AuditRecord[]> {
+  const db = await readDb();
+  return [...db.audit]
+    .sort((a, b) => (a.createdAt < b.createdAt ? 1 : -1))
+    .slice(0, Math.max(1, Math.min(limit, AUDIT_LIMIT)));
 }
 
 export type NewBooking = Omit<Booking, "id" | "code" | "createdAt">;
@@ -236,6 +319,13 @@ export async function getBookingsForUser(userId: string): Promise<Booking[]> {
     .sort((a, b) => (a.createdAt < b.createdAt ? 1 : -1));
 }
 
+/** Earned/redeemed points ledger for the signed-in customer. */
+export async function getRewardsForUser(
+  userId: string,
+): Promise<RewardsSummary> {
+  return summariseRewards(await getBookingsForUser(userId));
+}
+
 export async function getBookingsByIds(ids: string[]): Promise<Booking[]> {
   if (!ids.length) return [];
   const db = await readDb();
@@ -275,6 +365,7 @@ export async function cancelBooking(
 
 export async function checkInBooking(
   code: string,
+  actorEmail = "system",
 ): Promise<{ booking: Booking } | { error: string; status: number }> {
   return enqueue(async () => {
     const db = await readDb();
@@ -286,7 +377,15 @@ export async function checkInBooking(
     if ((booking.status ?? "confirmed") === "cancelled") {
       return { error: "That booking was cancelled.", status: 409 };
     }
+    const firstScan = !booking.checkedInAt;
     booking.checkedInAt = booking.checkedInAt ?? new Date().toISOString();
+    if (firstScan) {
+      pushAudit(db, {
+        actorEmail,
+        action: "ticket.check-in",
+        detail: `${booking.code} · ${booking.movieTitle} · ${booking.seats.length} seat(s)`,
+      });
+    }
     await writeDb(db);
     return { booking };
   });
@@ -437,6 +536,12 @@ export async function deleteUserAccount(userId: string): Promise<void> {
     db.sessions = db.sessions.filter((session) => session.userId !== userId);
     db.holds = db.holds.filter((hold) => hold.userId !== userId);
     db.bookings = db.bookings.filter((booking) => booking.userId !== userId);
+    db.passwordResets = db.passwordResets.filter(
+      (reset) => reset.userId !== userId,
+    );
+    db.interests = db.interests.filter(
+      (interest) => interest.userId !== userId,
+    );
     await writeDb(db);
   });
 }
@@ -476,15 +581,95 @@ export async function countInterests(movieId: string): Promise<number> {
   return db.interests.filter((interest) => interest.movieId === movieId).length;
 }
 
+/* --------------------------- password resets --------------------------- */
+
+function hashResetToken(token: string): string {
+  return createHash("sha256").update(token).digest("hex");
+}
+
+/**
+ * Issues a single-use reset token. Returns the raw token once; only its hash is
+ * persisted, and any older reset tokens for the same account are invalidated.
+ */
+export async function createPasswordReset(
+  userId: string,
+): Promise<{ token: string; expiresAt: string } | null> {
+  return enqueue(async () => {
+    const db = await readDb();
+    const user = db.users.find((item) => item.id === userId);
+    if (!user) return null;
+
+    const token = randomBytes(32).toString("hex");
+    const now = Date.now();
+    const record: PasswordResetRecord = {
+      id: randomUUID(),
+      userId,
+      tokenHash: hashResetToken(token),
+      createdAt: new Date(now).toISOString(),
+      expiresAt: new Date(now + RESET_MINUTES * 60_000).toISOString(),
+    };
+    db.passwordResets = db.passwordResets.filter(
+      (reset) => reset.userId !== userId,
+    );
+    db.passwordResets.push(record);
+    pruneExpiredData(db);
+    await writeDb(db);
+    return { token, expiresAt: record.expiresAt };
+  });
+}
+
+/** Validates and burns a reset token, returning the account it belongs to. */
+export async function consumePasswordReset(
+  token: string,
+): Promise<string | null> {
+  if (!token) return null;
+  return enqueue(async () => {
+    const db = await readDb();
+    const now = Date.now();
+    const hash = hashResetToken(token);
+    const record = db.passwordResets.find(
+      (reset) =>
+        reset.tokenHash === hash &&
+        !reset.usedAt &&
+        new Date(reset.expiresAt).getTime() > now,
+    );
+    if (!record) return null;
+
+    record.usedAt = new Date().toISOString();
+    // A used token must not be replayed; the password change invalidates the
+    // rest of the account's tokens anyway.
+    db.passwordResets = db.passwordResets.filter(
+      (reset) => reset.id === record.id,
+    );
+    await writeDb(db);
+    return record.userId;
+  });
+}
+
+/* ------------------------------ maintenance ----------------------------- */
+
+export async function pruneExpiredRecords(): Promise<{
+  sessions: number;
+  holds: number;
+  passwordResets: number;
+}> {
+  return enqueue(async () => {
+    const db = await readDb();
+    const removed = pruneExpiredData(db);
+    const changed =
+      removed.sessions + removed.holds + removed.passwordResets > 0;
+    if (changed) await writeDb(db);
+    return removed;
+  });
+}
+
 /* ------------------------------ sessions ------------------------------- */
 
 export async function createSession(userId: string): Promise<SessionRecord> {
   return enqueue(async () => {
     const db = await readDb();
+    pruneExpiredData(db);
     const now = Date.now();
-    db.sessions = db.sessions.filter(
-      (session) => new Date(session.expiresAt).getTime() > now,
-    );
     const session: SessionRecord = {
       token: randomBytes(32).toString("hex"),
       userId,

@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { getCurrentUser, isAdminEmail } from "@/lib/auth";
 import { checkInBooking } from "@/lib/db";
 import { isSameOrigin } from "@/lib/request";
+import { ticketCodeFromScan } from "@/lib/ticket";
 
 export const dynamic = "force-dynamic";
 
@@ -29,15 +30,24 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: "Invalid request." }, { status: 400 });
   }
 
-  const code = typeof body.code === "string" ? body.code.trim() : "";
-  if (!code) {
+  const raw = typeof body.code === "string" ? body.code.trim() : "";
+  if (!raw) {
     return NextResponse.json(
       { error: "Enter a booking code." },
       { status: 400 },
     );
   }
 
-  const result = await checkInBooking(code);
+  // Accept a signed QR payload, a legacy QR payload, or a typed booking code.
+  const code = ticketCodeFromScan(raw);
+  if (!code) {
+    return NextResponse.json(
+      { error: "This ticket could not be verified. Reject it at the gate." },
+      { status: 422 },
+    );
+  }
+
+  const result = await checkInBooking(code, user.email);
   if ("error" in result) {
     return NextResponse.json(
       { error: result.error },

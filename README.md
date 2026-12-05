@@ -47,21 +47,25 @@ themes, and can be installed as a PWA.
   narrow by genre, language and format (2D / 3D / IMAX 3D) and sort by rating,
   title or runtime. Sold-out and filling-fast showtimes are marked.
 - **Promos and rewards** — `CINEVERSE10` (10% off) and `FIRSTSHOW` (15% off) apply
-  to the seat subtotal; every ₹100 earns a reward point on the ticket.
+  to the seat subtotal; every ₹100 earns a reward point, and 1 point = ₹1 that
+  can be redeemed on a booking once 10+ points have accumulated.
 - **Working checkout** — server-side auth and seat validation, sold-seat conflict
-  detection (`409`), simulated payment, booking code (`CV3D-XXXXXX`) and QR
-  e-ticket. Bookings can be cancelled before showtime with an automatic refund.
+  detection (`409`), simulated payment, booking code (`CV3D-XXXXXX`), signed QR
+  e-ticket and add-to-calendar (`.ics`). Bookings can be cancelled before
+  showtime with an automatic refund and cancellation notice.
 - **My Bookings** — fetched from the server for the signed-in account with
   Upcoming / Past / Cancelled filters, status badges and a checked-in state.
 - **Profile and account** — update name/phone, change password (other sessions are
-  revoked), sign out everywhere, or delete the account and its bookings.
+  revoked), **forgot-password reset via a single-use emailed link**, see a
+  loyalty balance, sign out everywhere, or delete the account and its bookings.
 - **Admin check-in** — accounts listed in `CINEVERSE_ADMIN_EMAILS` get a box-office
-  page that validates ticket codes at the gate.
+  page that validates signed QR tickets (camera scan or typed code), masks
+  customer emails, and shows a recent-activity audit log.
 - **Coming-soon alerts** — request a reminder for unreleased films; entries are
   stored locally and delivered through the configured mail/webhook adapter.
 - **Installable and offline-aware** — web app manifest, generated icons, a service
-  worker offline shell, and a dedicated `/offline` page. Live seat data still
-  requires the network.
+  worker offline shell, a dedicated `/offline` page, and a PWA install prompt.
+  Live seat data still requires the network.
 - Responsive layout for desktop and mobile, cinematic poster art, dark/light themes.
 
 ## Tech
@@ -168,23 +172,37 @@ deselect it.
 | `CINEVERSE_DEMO_ENABLED` | `1` | Set `0` to disable the shared demo login |
 | `CINEVERSE_PAYMENT_PROVIDER` | `demo` | `demo` works offline; other values return `503` until wired |
 | `CINEVERSE_INSECURE_COOKIE` | unset | Set `1` for plain-HTTP local sessions in production mode |
+| `CINEVERSE_TICKET_SECRET` | dev demo secret | Long random string used to sign QR payloads |
 | `RESEND_API_KEY` | unset | Enables Resend mail delivery |
+| `CINEVERSE_EMAIL_FROM` | Resend onboarding sender | From header for notification emails |
 | `CINEVERSE_NOTIFICATION_WEBHOOK` | unset | Generic webhook for notifications |
+| `CINEVERSE_OUTBOX_DIR` | `data/outbox` | Where local notification copies are written |
 | `NEXT_PUBLIC_SITE_URL` | `http://localhost:3000` | Canonical URL for metadata/sitemap |
+
+See `.env.example` for a commented template.
 
 ### Security notes
 
 - Sessions are `httpOnly`, `sameSite=lax`, and `secure` by default in production.
 - Every mutating API checks the request origin (same-origin CSRF guard) and applies
-  per-IP rate limits on login, registration, demo, bookings, holds and passwords.
+  per-IP rate limits on login, registration, demo, bookings, holds, passwords,
+  and password reset.
 - Passwords use salted scrypt; changing a password rotates the session and
-  invalidates the old cookie.
+  invalidates the old cookie. **Forgot-password** issues a single-use, 30-minute,
+  hashed reset token and revokes all sessions on reset; the response never
+  reveals whether an account exists.
 - **Explore with demo account** signs everyone into one shared demo user. Set
   `CINEVERSE_DEMO_ENABLED=0` before exposing the app publicly.
 - Admin and box-office tools require an email in `CINEVERSE_ADMIN_EMAILS`.
+- **QR tickets are HMAC-signed.** Set a long random `CINEVERSE_TICKET_SECRET`;
+  gate scans verify the signature, and typing the booking code remains a fallback.
+- **Security headers** are emitted on every route: `Content-Security-Policy`,
+  `X-Content-Type-Options`, `X-Frame-Options: DENY`, `Referrer-Policy`,
+  `Permissions-Policy` (camera for self only on the box-office scanner) and HSTS
+  in production.
 - Payment is a demo adapter. Real gateways fail loudly with `503` until a provider
   and credentials are configured.
-- Email/SMS delivery uses env-driven adapters with a local outbox fallback; no
+- Email uses env-driven adapters with a local outbox fallback; no
   production inbox is contacted unless credentials are set.
 
 ## Pricing
@@ -196,8 +214,9 @@ deselect it.
 | Recliner | ₹420       | ₹420 | ₹480     | ₹560            |
 
 A ₹30-per-seat convenience fee is added at checkout. Seats are capped at 10 per
-booking. Promo codes discount the seat subtotal only, and every ₹100 of the final
-total earns one reward point.
+booking. Promo codes discount the seat subtotal only. Every ₹100 of the final
+total earns one reward point; 1 point = ₹1 and can be redeemed at checkout once
+10+ points have accumulated. Cancelled bookings release their points.
 
 ## Project structure
 
@@ -281,7 +300,11 @@ npm run typecheck   # tsc --noEmit
 npm run lint        # eslint
 npm test            # unit + integration tests against a temp DB
 npm run build       # production build
+npm run smoke       # HTTP smoke test against a running server
 ```
+
+CI runs typecheck + lint + tests + build, then a `smoke` job against a
+production server. See `.github/workflows/ci.yml`.
 
 The visual/API audit needs a production server and Microsoft Edge:
 
@@ -310,8 +333,8 @@ untouched. `npm run shots` refreshes screenshots in `shots/`.
   every 20 seconds.
 - **Bangalore/Chennai times are local.** Showtimes use the server's local clock and
   English/INR formatting; there is no per-user timezone or multi-language UI yet.
-- **The QR payload is unsigned.** Gate check-in compares the human-readable code;
-  a production system should sign the payload.
+- **Camera QR scanning needs `BarcodeDetector`.** Chrome/Edge/Safari recent use the
+  native scanner; other browsers fall back to typing the booking code.
 - **Offline mode caches only the shell.** The `/offline` page and static assets are
   available offline; browsing live shows and booking require a connection.
 - **Artwork and trailers are fictional.** Posters are generated in-app and trailers

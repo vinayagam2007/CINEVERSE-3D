@@ -1,6 +1,7 @@
 import { redirect } from "next/navigation";
 import { AuthProvider } from "@/components/auth/AuthProvider";
 import { Footer } from "@/components/Footer";
+import { InstallPrompt } from "@/components/InstallPrompt";
 import { Nav } from "@/components/Nav";
 import { getCurrentUser, isAdminEmail } from "@/lib/auth";
 
@@ -19,6 +20,7 @@ export default async function AppLayout({
       <Nav />
       <main className="flex-1">{children}</main>
       <Footer />
+      <InstallPrompt />
     </AuthProvider>
   );
 }

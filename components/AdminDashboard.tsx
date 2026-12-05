@@ -5,17 +5,26 @@ import {
   BadgeCheck,
   CalendarDays,
   CheckCircle2,
+  Camera,
   Loader2,
   ScanLine,
   TicketX,
   TrendingUp,
 } from "lucide-react";
-import type { Booking } from "@/lib/types";
-import { formatLongDate, formatDateTime, inr, seatList } from "@/lib/utils";
+import { QrScanner } from "@/components/QrScanner";
+import type { AuditRecord, Booking } from "@/lib/types";
+import { formatLongDate, formatDateTime, inr, maskEmail, seatList } from "@/lib/utils";
 
-export function AdminDashboard({ bookings }: { bookings: Booking[] }) {
+export function AdminDashboard({
+  bookings,
+  audit = [],
+}: {
+  bookings: Booking[];
+  audit?: AuditRecord[];
+}) {
   const [code, setCode] = useState("");
   const [busy, setBusy] = useState(false);
+  const [scanning, setScanning] = useState(false);
   const [message, setMessage] = useState<{ ok: boolean; text: string } | null>(
     null,
   );
@@ -36,14 +45,18 @@ export function AdminDashboard({ bookings }: { bookings: Booking[] }) {
 
   async function checkIn(event: React.FormEvent) {
     event.preventDefault();
-    if (!code.trim() || busy) return;
+    await runCheckIn(code.trim());
+  }
+
+  async function runCheckIn(rawCode: string) {
+    if (!rawCode || busy) return;
     setBusy(true);
     setMessage(null);
     try {
       const response = await fetch("/api/admin/check-in", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ code: code.trim() }),
+        body: JSON.stringify({ code: rawCode }),
       });
       const data = (await response.json()) as {
         booking?: Booking;
@@ -105,17 +118,26 @@ export function AdminDashboard({ bookings }: { bookings: Booking[] }) {
             <input
               id="checkin-code"
               value={code}
-              onChange={(event) => setCode(event.target.value.toUpperCase())}
+              onChange={(event) => setCode(event.target.value)}
               placeholder="CV3D-XXXXXX"
               className="input pl-9 font-mono tracking-[0.12em]"
               autoComplete="off"
             />
           </div>
         </div>
-        <button type="submit" disabled={busy} className="btn-primary px-6 py-2.5">
-          {busy ? <Loader2 size={15} className="animate-spin" /> : <ScanLine size={15} />}
-          Check in
-        </button>
+        <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
+          <button
+            type="button"
+            onClick={() => setScanning(true)}
+            className="btn-ghost px-5 py-2.5"
+          >
+            <Camera size={15} /> Scan camera
+          </button>
+          <button type="submit" disabled={busy} className="btn-primary px-6 py-2.5">
+            {busy ? <Loader2 size={15} className="animate-spin" /> : <ScanLine size={15} />}
+            Check in
+          </button>
+        </div>
       </form>
 
       {message ? (
@@ -129,6 +151,16 @@ export function AdminDashboard({ bookings }: { bookings: Booking[] }) {
         >
           {message.text}
         </p>
+      ) : null}
+
+      {scanning ? (
+        <QrScanner
+          onDetect={(value) => {
+            setScanning(false);
+            void runCheckIn(value.trim());
+          }}
+          onClose={() => setScanning(false)}
+        />
       ) : null}
 
       <div className="mt-8 overflow-hidden rounded-2xl border border-white/10">
@@ -165,7 +197,7 @@ export function AdminDashboard({ bookings }: { bookings: Booking[] }) {
                     </td>
                     <td className="px-4 py-3">
                       <p className="text-white/70">{booking.name}</p>
-                      <p className="text-white/35">{booking.email}</p>
+                      <p className="text-white/35">{maskEmail(booking.email)}</p>
                     </td>
                     <td className="px-4 py-3 font-bold text-white/80">
                       {inr(booking.total)}
@@ -207,6 +239,31 @@ export function AdminDashboard({ bookings }: { bookings: Booking[] }) {
           </table>
         </div>
       </div>
+
+      {audit.length ? (
+        <div className="mt-8 rounded-2xl border border-white/10 bg-panel/60 p-5">
+          <h2 className="font-display text-lg font-extrabold">Recent activity</h2>
+          <ul className="mt-4 space-y-2">
+            {audit.map((entry) => (
+              <li
+                key={entry.id}
+                className="flex flex-wrap items-center justify-between gap-2 border-b border-white/[0.06] pb-2 text-[11px] last:border-0"
+              >
+                <span>
+                  <span className="font-bold text-white/80">
+                    {entry.action}
+                  </span>{" "}
+                  <span className="text-white/50">{entry.detail}</span>
+                </span>
+                <span className="text-white/35">
+                  {maskEmail(entry.actorEmail)} ·{" "}
+                  {formatDateTime(entry.createdAt)}
+                </span>
+              </li>
+            ))}
+          </ul>
+        </div>
+      ) : null}
     </section>
   );
 }
