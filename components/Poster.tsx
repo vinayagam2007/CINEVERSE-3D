@@ -33,7 +33,10 @@ export function Poster({
 
       <div className="relative z-10 flex h-full flex-col justify-between p-4 sm:p-5">
         <div className="flex items-center justify-between gap-2">
-          <span className="text-[7px] font-bold uppercase tracking-[0.3em] text-white/45 sm:text-[8px]">
+          <span
+            className="text-[7px] font-bold uppercase tracking-[0.3em] text-white/45 sm:text-[8px]"
+            suppressHydrationWarning
+          >
             Demo poster
           </span>
           <span
