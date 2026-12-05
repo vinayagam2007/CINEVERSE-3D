@@ -1,0 +1,32 @@
+services:
+  cineverse:
+    build: .
+    container_name: cineverse-3d
+    restart: unless-stopped
+    ports:
+      - "3000:3000"
+    environment:
+      NODE_ENV: production
+      NEXT_TELEMETRY_DISABLED: "1"
+      CINEVERSE_DB_PATH: /app/data/db.json
+      # Public URL used for canonical links, sitemap, ticket + reset links.
+      NEXT_PUBLIC_SITE_URL: ${NEXT_PUBLIC_SITE_URL:-http://localhost:3000}
+      # Long random string; signs QR payloads. Change before any real use.
+      CINEVERSE_TICKET_SECRET: ${CINEVERSE_TICKET_SECRET:-change-me-to-a-long-random-string}
+      # Box-office admins (comma-separated).
+      CINEVERSE_ADMIN_EMAILS: ${CINEVERSE_ADMIN_EMAILS:-}
+      # Set 0 to disable the shared demo login in production.
+      CINEVERSE_DEMO_ENABLED: ${CINEVERSE_DEMO_ENABLED:-0}
+      # Payment + email seams (optional; demo/outbox fallbacks otherwise).
+      CINEVERSE_PAYMENT_PROVIDER: ${CINEVERSE_PAYMENT_PROVIDER:-demo}
+      RESEND_API_KEY: ${RESEND_API_KEY:-}
+      CINEVERSE_EMAIL_FROM: ${CINEVERSE_EMAIL_FROM:-}
+      CINEVERSE_NOTIFICATION_WEBHOOK: ${CINEVERSE_NOTIFICATION_WEBHOOK:-}
+      # Plain-HTTP-only: set 1 to drop the `secure` session cookie. HTTPS should
+      # be terminated in front of this container instead.
+      CINEVERSE_INSECURE_COOKIE: ${CINEVERSE_INSECURE_COOKIE:-}
+    volumes:
+      - cineverse-data:/app/data
+
+volumes:
+  cineverse-data:

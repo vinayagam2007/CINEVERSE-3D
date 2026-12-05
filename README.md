@@ -184,7 +184,7 @@ deselect it.
 | `CINEVERSE_OUTBOX_DIR` | `data/outbox` | Where local notification copies are written |
 | `NEXT_PUBLIC_SITE_URL` | `http://localhost:3000` | Canonical URL for metadata/sitemap |
 
-See `.env.example` for a commented template.
+See `.env.example` for a commented template. For hosting see `DEPLOYMENT.md`.
 
 ### Security notes
 
