@@ -90,7 +90,7 @@ export default async function HomePage() {
               available
             </span>
             <span className="chip">
-              <Star size={10} className="fill-gold text-gold" /> Top rated 8.9
+              <Star size={10} className="fill-gold text-gold" /> Demo rating 8.9
             </span>
           </div>
         </div>

@@ -130,7 +130,11 @@ export default async function MoviePage({
             <div className="mt-5 flex flex-wrap items-center gap-x-4 gap-y-2 text-[12px] font-semibold text-white/55">
               <span className="inline-flex items-center gap-1.5 text-gold">
                 <Star size={14} className="fill-gold" />
-                {movie.rating > 0 ? `${movie.rating.toFixed(1)}/10` : "Coming soon"}
+                {movie.rating > 0
+                  ? `${movie.rating.toFixed(1)}/10`
+                  : movie.comingSoon
+                    ? "Coming soon"
+                    : "New"}
               </span>
               <span className="h-1 w-1 rounded-full bg-white/25" />
               <span className="inline-flex items-center gap-1.5">
@@ -150,7 +154,7 @@ export default async function MoviePage({
             </p>
 
             <div className="mt-6 grid max-w-xl grid-cols-2 gap-3 text-[11px] sm:grid-cols-3">
-              <Meta label="Director" value={movie.director} />
+              <Meta label="Director" value={movie.director || "Not listed"} />
               <Meta label="Genre" value={movie.genres[0]} />
               <Meta label="Format" value={movie.formats[0]} />
             </div>
@@ -210,16 +214,22 @@ export default async function MoviePage({
           <div className="mt-4 space-y-4">
             <div>
               <p className="label">Directed by</p>
-              <p className="text-sm font-semibold">{movie.director}</p>
+              <p className="text-sm font-semibold">
+                {movie.director || "Not listed in this demo"}
+              </p>
             </div>
             <div>
               <p className="label">Starring</p>
               <div className="flex flex-wrap gap-1.5">
-                {movie.cast.map((person) => (
-                  <span key={person} className="chip">
-                    {person}
-                  </span>
-                ))}
+                {movie.cast.length ? (
+                  movie.cast.map((person) => (
+                    <span key={person} className="chip">
+                      {person}
+                    </span>
+                  ))
+                ) : (
+                  <span className="chip text-white/40">Not listed in this demo</span>
+                )}
               </div>
             </div>
             <div className="grid grid-cols-2 gap-3 border-t border-white/10 pt-4">

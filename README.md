@@ -6,7 +6,11 @@ curved theatre screen, choose seats inside a 3D auditorium, pay (simulated) and
 get an instant QR e-ticket. Works on desktop and mobile, has dark and light
 themes, and can be installed as a PWA.
 
-> Movies, showtimes and payments are fictional/demo-only. No real money moves.
+> Movies, showtimes and payments are simulated/demo-only. No real money moves.
+> Real public movie titles (e.g. **Ramayana**) and real Chennai cinema names
+> (**PVR**, **Mayajal**, **Sathyam/SPI**, **INOX**, **Cinepolis**, …) are used
+> for recognition only — **not affiliated**; verify real listings on official
+> sites; artwork/trailers are placeholders.
 
 ## Features
 
@@ -41,8 +45,11 @@ themes, and can be installed as a PWA.
   automatic centre-row pair. Silver / Gold / Recliner tiers with per-format
   pricing. Name/email/phone are prefilled from the signed-in profile. Selected
   seats are held for five minutes and availability refreshes live every 20 s.
-- **Three venues, fourteen days** — every film runs at Anna Nagar, Velachery and
-  OMR with independent seat inventory, five slots a day for today + 13 days.
+- **Three-plus venues, fourteen days** — every film runs at a curated sample of
+  real Chennai cinemas (PVR LULU, PVR Koyambedu, PVR Phoenix Velachery,
+  Sathyam/SPI, INOX, Cinepolis, Mayajal, OMR) with independent seat inventory,
+  five slots a day for today + 13 days. Showtimes, screen names and auditorium
+  numbering are simulated; not exhaustive and not affiliated.
 - **Search and filters** — find films by title, cast, genre or language, then
   narrow by genre, language and format (2D / 3D / IMAX 3D) and sort by rating,
   title or runtime. Sold-out and filling-fast showtimes are marked.
@@ -268,9 +275,9 @@ lib/
   auth.ts                     scrypt hashing, cookie sessions, demo/admin config
   db.ts                       Atomic JSON persistence + holds/interests
   device.ts                   WebGL 2 + mobile hardware detection
-  movies.ts                   Fictional movie catalogue
+  movies.ts                   Movie catalogue (real titles, demo listings)
   shows.ts                    14-day, venue-aware showtime generation
-  venues.ts                   Anna Nagar / Velachery / OMR houses
+  venues.ts                   Real-named Chennai cinemas (demo, not affiliated)
   seatmap.ts                  Seat rows, tiers, pricing, pre-sold seats
   promos.ts                   Demo promo codes and reward points
   payments.ts                 Payment adapter seam
@@ -337,8 +344,9 @@ untouched. `npm run shots` refreshes screenshots in `shots/`.
   native scanner; other browsers fall back to typing the booking code.
 - **Offline mode caches only the shell.** The `/offline` page and static assets are
   available offline; browsing live shows and booking require a connection.
-- **Artwork and trailers are fictional.** Posters are generated in-app and trailers
-  are openly licensed demo shorts.
+- **Artwork and trailers are placeholders.** Posters are generated in-app and
+  trailers are openly licensed demo shorts, not real film artwork; real titles
+  don't imply licensing or affiliation.
 
 ## Notes
 

@@ -34,7 +34,7 @@ export function Poster({
       <div className="relative z-10 flex h-full flex-col justify-between p-4 sm:p-5">
         <div className="flex items-center justify-between gap-2">
           <span className="text-[7px] font-bold uppercase tracking-[0.3em] text-white/45 sm:text-[8px]">
-            Cineverse Original
+            Demo poster
           </span>
           <span
             className="rounded-full border px-1.5 py-0.5 text-[7px] font-bold uppercase tracking-[0.16em] sm:text-[8px]"

@@ -53,7 +53,7 @@ export function Footer() {
               Cinema desk
             </h4>
             <p className="mt-4 text-sm text-mist">
-              Chennai · Bengaluru · Hyderabad
+              Chennai, India
             </p>
             <p className="mt-2 text-sm text-mist">hello@cineverse3d.app</p>
             <p className="mt-2 text-sm text-mist">+91 44 4000 3000</p>
@@ -62,7 +62,12 @@ export function Footer() {
 
         <div className="mt-12 flex flex-col items-start justify-between gap-4 border-t border-white/[0.06] pt-6 text-[11px] text-white/35 sm:flex-row sm:items-center">
           <p>© {new Date().getFullYear()} CINEVERSE 3D. A demo cinema experience.</p>
-          <p>Made for the big screen · 4K Laser · Dolby Atmos · RealD 3D</p>
+          <p className="max-w-2xl text-white/35">
+            Demo only: movies, showtimes and payments are simulated; not
+            affiliated with PVR, Mayajal, Sathyam/SPI, INOX, Cinepolis or any
+            cinema/filmmaker; artwork &amp; trailers are placeholders. Verify
+            real listings on official sites.
+          </p>
         </div>
       </div>
     </footer>

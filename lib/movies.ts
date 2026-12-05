@@ -26,6 +26,27 @@ export interface Movie {
 
 export const MOVIES: Movie[] = [
   {
+    id: "ramayana",
+    title: "Ramayana",
+    tagline: "The epic, reimagined for the big screen.",
+    synopsis:
+      "A mythological retelling of the Ramayana. This is a DEMO listing — not the actual film; artwork and trailer are placeholders, showtimes are simulated, and no cinema or filmmaker is affiliated. Verify the real film and real screenings on official sites.",
+    genres: ["Mythology", "Drama", "Fantasy"],
+    languages: ["Tamil", "Telugu", "Hindi", "English"],
+    certificate: "U/A",
+    duration: 150,
+    rating: 0,
+    director: "",
+    cast: [],
+    release: "Demo listing",
+    accent: "#ff7a3d",
+    accent2: "#ffd24b",
+    trailer: "/trailers/flower.mp4",
+    formats: ["3D", "IMAX 3D", "2D"],
+    posterVariant: 0,
+    badge: "Now showing (demo)",
+  },
+  {
     id: "neon-rift",
     title: "Neon Rift",
     tagline: "The city never sleeps. Neither does the heist.",

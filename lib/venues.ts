@@ -7,31 +7,70 @@ export interface Venue {
 }
 
 /**
- * One brand, three houses. Every venue runs the same programming with its own
- * seat inventory (show IDs include the venue), so a seat sold in Anna Nagar
- * never blocks the same seat in Velachery.
+ * Chennai cinemas. **Real, publicly known names are used for recognition only —
+ * this is a demo booking app, not a partner integration.** Showtimes, screen
+ * names and seat inventory are simulated, independent per venue (show IDs
+ * include the venue id), and not affiliated with PVR, Mayajal, Sathyam/SPI,
+ * INOX, Cinepolis or any other cinema. This is a curated sample, not an
+ * exhaustive list of every Chennai theatre; verify real listings on the
+ * cinema's own site before travelling.
  */
 export const VENUES: Venue[] = [
   {
     id: "anna-nagar",
-    name: "CINEVERSE Anna Nagar",
-    short: "Anna Nagar",
-    area: "2nd Avenue, Anna Nagar",
-    screens: "Audi 01–03 · Dolby Atmos",
+    name: "PVR LULU Mall Chennai",
+    short: "PVR LULU",
+    area: "LULU Mall, Chennai",
+    screens: "Multiple screens · RealD 3D / IMAX Laser (demo)",
+  },
+  {
+    id: "pvr-koyambedu",
+    name: "PVR Koyambedu",
+    short: "PVR Koyambedu",
+    area: "Koyambedu, Chennai",
+    screens: "Multiple screens · RealD 3D (demo)",
   },
   {
     id: "velachery",
-    name: "CINEVERSE Velachery",
-    short: "Velachery",
+    name: "PVR Phoenix Marketcity, Velachery",
+    short: "PVR Velachery",
     area: "Phoenix Marketcity, Velachery",
-    screens: "Audi 01–04 · IMAX Laser",
+    screens: "Multiple screens · IMAX Laser (demo)",
+  },
+  {
+    id: "sathyam-spi",
+    name: "Sathyam Cinemas / SPI Cinemas",
+    short: "Sathyam / SPI",
+    area: "Royapettah, Chennai",
+    screens: "Multiple screens · Dolby Atmos (demo)",
+  },
+  {
+    id: "inox",
+    name: "INOX Chennai",
+    short: "INOX",
+    area: "Chennai",
+    screens: "Multiple screens · RealD 3D (demo)",
+  },
+  {
+    id: "cinepolis",
+    name: "Cinepolis Chennai",
+    short: "Cinepolis",
+    area: "Chennai",
+    screens: "Multiple screens · RealD 3D (demo)",
+  },
+  {
+    id: "mayajal",
+    name: "Mayajal Theatre",
+    short: "Mayajal",
+    area: "East Coast Road, Chennai",
+    screens: "Single-screen arthouse (demo)",
   },
   {
     id: "omr",
-    name: "CINEVERSE OMR",
+    name: "Cinepolis OMR, Thoraipakkam",
     short: "OMR",
     area: "Thoraipakkam, Old Mahabalipuram Road",
-    screens: "Audi 01–05 · RealD 3D",
+    screens: "Multiple screens · RealD 3D (demo)",
   },
 ];
 
